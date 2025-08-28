@@ -14,12 +14,12 @@ import {
 export default function DashboardPage() {
   return (
     <div className="container mx-auto">
-      <div className="flex items-center justify-between mb-8">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-8 gap-4">
         <div>
           <h1 className="text-3xl font-bold font-headline">My Books</h1>
           <p className="text-muted-foreground">Manage your projects from here.</p>
         </div>
-        <Button asChild style={{ backgroundColor: 'hsl(var(--accent))', color: 'hsl(var(--accent-foreground))' }}>
+        <Button asChild style={{ backgroundColor: 'hsl(var(--accent))', color: 'hsl(var(--accent-foreground))' }} className="w-full sm:w-auto">
           <Link href="/upload">
             <PlusCircle className="mr-2 h-4 w-4" />
             Add New Project

@@ -96,6 +96,19 @@ export default function CoverGeneratorPage() {
         setIsRefining(false);
     }
   };
+  
+  const handleDownload = () => {
+    if (generatedCover) {
+      const link = document.createElement('a');
+      link.href = generatedCover;
+      link.download = 'book-cover.png';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+       toast({ title: "Download Started", description: "Your cover is being downloaded." });
+    }
+  };
+
 
   return (
     <div className="container mx-auto">
@@ -103,7 +116,7 @@ export default function CoverGeneratorPage() {
         <ArrowLeft className="h-4 w-4" />
         Back to Library
       </Link>
-      <div className="flex items-center justify-between mb-8">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-8 gap-4">
         <div>
           <h1 className="text-3xl font-bold font-headline">AI Cover Generator</h1>
           <p className="text-muted-foreground">Create a stunning cover for your book.</p>
@@ -111,7 +124,7 @@ export default function CoverGeneratorPage() {
       </div>
       
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <div>
+        <div className="lg:order-1">
           <Card>
             <CardHeader>
               <CardTitle className="font-headline text-lg">Design Your Cover</CardTitle>
@@ -146,6 +159,7 @@ export default function CoverGeneratorPage() {
                               key={style}
                               type="button"
                               variant={field.value === style ? "default" : "outline"}
+                              className="capitalize"
                               onClick={() => field.onChange(style)}
                             >
                               {style}
@@ -170,7 +184,7 @@ export default function CoverGeneratorPage() {
                     )}
                   />
 
-                  <div className="flex gap-4">
+                  <div className="flex flex-col sm:flex-row gap-4">
                     <Button type="submit" disabled={isLoading} className="flex-1" style={{ backgroundColor: 'hsl(var(--accent))', color: 'hsl(var(--accent-foreground))' }}>
                       {isLoading ? <Loader className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4" />}
                       Generate Cover
@@ -182,7 +196,7 @@ export default function CoverGeneratorPage() {
           </Card>
         </div>
         
-        <div>
+        <div className="lg:order-2">
           <Card className="sticky top-8">
             <CardHeader>
               <CardTitle className="font-headline text-lg">Generated Cover</CardTitle>
@@ -190,13 +204,13 @@ export default function CoverGeneratorPage() {
             <CardContent>
               <div className="aspect-[3/4] w-full bg-muted rounded-lg flex items-center justify-center relative overflow-hidden">
                 {isLoading && (
-                  <div className="text-center text-muted-foreground">
+                  <div className="text-center text-muted-foreground p-4">
                     <Loader className="mx-auto h-8 w-8 animate-spin" />
                     <p className="mt-2">Generating your masterpiece...</p>
                   </div>
                 )}
                 {!isLoading && !generatedCover && (
-                  <div className="text-center text-muted-foreground">
+                  <div className="text-center text-muted-foreground p-4">
                     <Wand2 className="mx-auto h-8 w-8" />
                     <p className="mt-2">Your generated cover will appear here.</p>
                   </div>
@@ -212,13 +226,13 @@ export default function CoverGeneratorPage() {
                   />
                 )}
                  {generatedCover && (
-                    <div className="absolute inset-0 bg-black/20 opacity-0 hover:opacity-100 transition-opacity flex items-center justify-center gap-4">
+                    <div className="absolute inset-0 bg-black/20 opacity-0 hover:opacity-100 transition-opacity flex items-center justify-center gap-2 sm:gap-4">
                         <Button variant="outline" size="icon" onClick={() => form.handleSubmit(onSubmit)()} disabled={isLoading || isRefining}><RefreshCw className="h-5 w-5" /> <span className="sr-only">Regenerate</span></Button>
                         <Button variant="outline" size="icon" onClick={handleRefine} disabled={isLoading || isRefining}>
                           {isRefining ? <Loader className="h-5 w-5 animate-spin" /> : <Edit className="h-5 w-5" />}
                           <span className="sr-only">Refine</span>
                         </Button>
-                        <Button variant="outline" size="icon"><Download className="h-5 w-5" /> <span className="sr-only">Download</span></Button>
+                        <Button variant="outline" size="icon" onClick={handleDownload}><Download className="h-5 w-5" /> <span className="sr-only">Download</span></Button>
                     </div>
                 )}
               </div>
