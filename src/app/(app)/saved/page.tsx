@@ -1,11 +1,69 @@
+"use client";
+
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Download, Share2, Trash2 } from 'lucide-react';
 import { projects } from '@/lib/placeholder-data';
+import { useToast } from '@/hooks/use-toast';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { useState } from 'react';
 
 export default function SavedPage() {
-    const savedCovers = projects.slice(0, 3).map(p => ({...p, id: `saved-${p.id}`}));
+    const initialCovers = projects.slice(0, 3).map(p => ({...p, id: `saved-${p.id}`}));
+    const [savedCovers, setSavedCovers] = useState(initialCovers);
+    const { toast } = useToast();
+
+    const handleDownload = (imageUrl: string, title: string) => {
+        const link = document.createElement('a');
+        link.href = imageUrl;
+        link.download = `${title}-cover.png`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        toast({ title: "Download Started", description: "Your cover is being downloaded." });
+    };
+
+    const handleShare = async (title: string, imageUrl: string) => {
+        if (navigator.share) {
+            try {
+                // Fetch the image and convert it to a blob
+                const response = await fetch(imageUrl);
+                const blob = await response.blob();
+                const file = new File([blob], `${title}-cover.png`, { type: blob.type });
+
+                await navigator.share({
+                    title: `Check out my book cover for "${title}"!`,
+                    text: `I created this cool book cover called "${title}" using Manuscript Masterpiece.`,
+                    files: [file],
+                });
+                toast({ title: "Shared Successfully!", description: "Your book cover has been shared." });
+            } catch (error) {
+                console.error('Error sharing:', error);
+                toast({ variant: "destructive", title: "Sharing Failed", description: "Could not share the cover. Please try again." });
+            }
+        } else {
+             toast({ variant: "destructive", title: "Not Supported", description: "Your browser does not support the Web Share API." });
+        }
+    };
+    
+    const handleDelete = (coverId: string) => {
+        setSavedCovers(prevCovers => prevCovers.filter(cover => cover.id !== coverId));
+        toast({
+            title: "Cover Deleted",
+            description: "The selected cover has been removed from your saved creations.",
+        });
+    };
 
     return (
         <div className="container mx-auto">
@@ -36,9 +94,25 @@ export default function SavedPage() {
                                     data-ai-hint={cover['data-ai-hint']}
                                 />
                                 <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                                    <Button variant="outline" size="icon"><Download className="h-5 w-5" /></Button>
-                                    <Button variant="outline" size="icon"><Share2 className="h-5 w-5" /></Button>
-                                    <Button variant="destructive" size="icon"><Trash2 className="h-5 w-5" /></Button>
+                                    <Button variant="outline" size="icon" onClick={() => handleDownload(cover.imageUrl, cover.title)}><Download className="h-5 w-5" /></Button>
+                                    <Button variant="outline" size="icon" onClick={() => handleShare(cover.title, cover.imageUrl)}><Share2 className="h-5 w-5" /></Button>
+                                    <AlertDialog>
+                                        <AlertDialogTrigger asChild>
+                                            <Button variant="destructive" size="icon"><Trash2 className="h-5 w-5" /></Button>
+                                        </AlertDialogTrigger>
+                                        <AlertDialogContent>
+                                            <AlertDialogHeader>
+                                                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                                <AlertDialogDescription>
+                                                    This action cannot be undone. This will permanently delete this cover from your saved creations.
+                                                </AlertDialogDescription>
+                                            </AlertDialogHeader>
+                                            <AlertDialogFooter>
+                                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                <AlertDialogAction onClick={() => handleDelete(cover.id)}>Delete</AlertDialogAction>
+                                            </AlertDialogFooter>
+                                        </AlertDialogContent>
+                                    </AlertDialog>
                                 </div>
                             </CardHeader>
                             <CardContent className="p-4">
