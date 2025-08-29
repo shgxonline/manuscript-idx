@@ -1,9 +1,13 @@
+"use client";
+
 import Link from 'next/link';
 import Image from 'next/image';
+import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { projects } from '@/lib/placeholder-data';
-import { PlusCircle, MoreVertical } from 'lucide-react';
+import { Skeleton } from '@/components/ui/skeleton';
+import { getProjects } from '@/lib/api';
+import { PlusCircle, MoreVertical, AlertTriangle } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,7 +15,29 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
+function ProjectSkeleton() {
+  return (
+    <Card className="overflow-hidden">
+      <CardHeader className="p-0">
+        <Skeleton className="w-full aspect-[3/4]" />
+      </CardHeader>
+      <CardContent className="p-4">
+        <Skeleton className="h-6 w-3/4 mb-2" />
+        <Skeleton className="h-4 w-1/2" />
+      </CardContent>
+      <CardFooter className="p-4 pt-0">
+        <Skeleton className="h-4 w-1/3" />
+      </CardFooter>
+    </Card>
+  );
+}
+
 export default function DashboardPage() {
+  const { data: projects, isLoading, isError, error } = useQuery({
+    queryKey: ['projects'],
+    queryFn: getProjects,
+  });
+
   return (
     <div className="container mx-auto">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-8 gap-4">
@@ -27,8 +53,20 @@ export default function DashboardPage() {
         </Button>
       </div>
 
+      {isError && (
+        <div className="text-destructive bg-destructive/10 border border-destructive/20 rounded-lg p-4 flex items-center gap-4">
+          <AlertTriangle />
+          <div>
+            <h3 className="font-bold">Error</h3>
+            <p>Could not fetch projects: {error.message}</p>
+          </div>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-        {projects.map((project) => (
+        {isLoading && Array.from({ length: 4 }).map((_, i) => <ProjectSkeleton key={i} />)}
+        
+        {projects?.map((project) => (
           <Card key={project.id} className="group overflow-hidden">
             <CardHeader className="p-0 relative">
               <Link href={`/project/${project.id}/format`}>
