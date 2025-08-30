@@ -16,7 +16,6 @@ import {
   Timestamp,
 } from 'firebase/firestore';
 import { db } from './firebase';
-import { Project } from './placeholder-data';
 import { getAuth } from 'firebase/auth';
 
 // Simulate network delay
@@ -28,6 +27,16 @@ function getCurrentUserId() {
   if (!user) throw new Error('User not authenticated');
   return user.uid;
 }
+
+export type Project = {
+  id: string;
+  title: string;
+  genre: string;
+  lastEdited: string;
+  imageUrl: string;
+  'data-ai-hint': string;
+};
+
 
 export async function getProjects(): Promise<Project[]> {
   await sleep(500);
