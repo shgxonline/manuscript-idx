@@ -5,7 +5,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useMutation } from '@tanstack/react-query';
-import { generateBookCover, refineBookCover } from "@/ai/flows";
+import { generateBookCover, GenerateBookCoverInput } from "@/ai/flows";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -38,10 +38,10 @@ export default function CoverGeneratorPage() {
     },
   });
   
-  const generateMutation = useMutation({
-    mutationFn: (data: FormData) => generateBookCover(data),
-    onSuccess: () => {
-        toast({ title: "Cover Generated!", description: "Your new book cover is ready." });
+  const coverMutation = useMutation({
+    mutationFn: (data: GenerateBookCoverInput) => generateBookCover(data),
+    onSuccess: (data, variables) => {
+        toast({ title: variables.initialCoverDataUri ? "Cover Refined!" : "Cover Generated!", description: "Your new book cover is ready." });
     },
     onError: (error) => {
         console.error(error);
@@ -53,41 +53,26 @@ export default function CoverGeneratorPage() {
     },
   });
 
-  const refineMutation = useMutation({
-    mutationFn: (data: { coverDescription: string; style: z.infer<typeof formSchema.shape.style>; keywords: string; }) => refineBookCover(data),
-     onSuccess: () => {
-        toast({ title: "Cover Refined!", description: "The book cover has been updated." });
-    },
-    onError: (error) => {
-        console.error(error);
-        toast({
-            variant: "destructive",
-            title: "Refinement Failed",
-            description: "Could not refine the cover. Please try again.",
-        });
-    }
-  });
 
   const onSubmit = (data: FormData) => {
-    generateMutation.mutate(data);
+    coverMutation.mutate(data);
   };
   
   const handleRefine = () => {
     const data = form.getValues();
-    if (!data.description || !data.keywords) {
+    if (!coverMutation.data?.coverDataUri) {
         toast({
             variant: "destructive",
             title: "Refinement Failed",
-            description: "Description and keywords are needed to refine the cover."
+            description: "You must generate a cover before you can refine it."
         });
         return;
     }
-    refineMutation.mutate({ coverDescription: data.description, style: data.style, keywords: data.keywords});
+    coverMutation.mutate({ ...data, initialCoverDataUri: coverMutation.data.coverDataUri });
   };
   
-  const generatedCover = refineMutation.data?.coverImage || generateMutation.data?.coverDataUri;
-  const isLoading = generateMutation.isPending;
-  const isRefining = refineMutation.isPending;
+  const generatedCover = coverMutation.data?.coverDataUri;
+  const isLoading = coverMutation.isPending;
 
   const handleDownload = () => {
     if (generatedCover) {
@@ -177,10 +162,16 @@ export default function CoverGeneratorPage() {
                   />
 
                   <div className="flex flex-col sm:flex-row gap-4">
-                    <Button type="submit" disabled={isLoading || isRefining} className="flex-1" style={{ backgroundColor: 'hsl(var(--accent))', color: 'hsl(var(--accent-foreground))' }}>
-                      {isLoading ? <Loader className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4" />}
+                    <Button type="submit" disabled={isLoading} className="flex-1" style={{ backgroundColor: 'hsl(var(--accent))', color: 'hsl(var(--accent-foreground))' }}>
+                      {isLoading && !generatedCover ? <Loader className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4" />}
                       Generate Cover
                     </Button>
+                    {generatedCover && (
+                       <Button type="button" onClick={handleRefine} disabled={isLoading} className="flex-1" variant="outline">
+                         {isLoading ? <Loader className="mr-2 h-4 w-4 animate-spin" /> : <Edit className="mr-2 h-4 w-4" />}
+                         Refine with Keywords
+                       </Button>
+                    )}
                   </div>
                 </form>
               </Form>
@@ -195,24 +186,24 @@ export default function CoverGeneratorPage() {
             </CardHeader>
             <CardContent>
               <div className="aspect-[3/4] w-full bg-muted rounded-lg flex items-center justify-center relative overflow-hidden">
-                {(isLoading || isRefining) && (
+                {isLoading && (
                    <div className="absolute inset-0">
                         <Skeleton className="h-full w-full" />
                         <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/30">
                             <Loader className="h-8 w-8 animate-spin text-white" />
-                            <p className="mt-4 text-white">{isRefining ? 'Refining your cover...' : 'Generating your masterpiece...'}</p>
+                            <p className="mt-4 text-white">{coverMutation.variables?.initialCoverDataUri ? 'Refining your cover...' : 'Generating your masterpiece...'}</p>
                         </div>
                    </div>
                 )}
 
-                {!isLoading && !isRefining && !generatedCover && (
+                {!isLoading && !generatedCover && (
                   <div className="text-center text-muted-foreground p-4">
                     <Wand2 className="mx-auto h-8 w-8" />
                     <p className="mt-2">Your generated cover will appear here.</p>
                   </div>
                 )}
 
-                {generatedCover && !isLoading && !isRefining && (
+                {generatedCover && !isLoading && (
                    <Image
                     src={generatedCover}
                     alt="AI generated book cover"
@@ -224,11 +215,11 @@ export default function CoverGeneratorPage() {
                   />
                 )}
                  
-                 {generatedCover && !isLoading && !isRefining && (
+                 {generatedCover && !isLoading && (
                     <div className="absolute inset-0 bg-black/20 opacity-0 hover:opacity-100 transition-opacity flex items-center justify-center gap-2 sm:gap-4">
-                        <Button variant="outline" size="icon" onClick={() => form.handleSubmit(onSubmit)()} disabled={isLoading || isRefining}><RefreshCw className="h-5 w-5" /> <span className="sr-only">Regenerate</span></Button>
-                        <Button variant="outline" size="icon" onClick={handleRefine} disabled={isLoading || isRefining}>
-                          {isRefining ? <Loader className="h-5 w-5 animate-spin" /> : <Edit className="h-5 w-5" />}
+                        <Button variant="outline" size="icon" onClick={() => form.handleSubmit(onSubmit)()} disabled={isLoading}><RefreshCw className="h-5 w-5" /> <span className="sr-only">Regenerate</span></Button>
+                        <Button variant="outline" size="icon" onClick={handleRefine} disabled={isLoading}>
+                           <Edit className="h-5 w-5" />
                           <span className="sr-only">Refine</span>
                         </Button>
                         <Button variant="outline" size="icon" onClick={handleDownload}><Download className="h-5 w-5" /> <span className="sr-only">Download</span></Button>

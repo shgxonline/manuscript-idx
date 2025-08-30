@@ -1,5 +1,12 @@
-import { config } from 'dotenv';
+'use server';
+
+/**
+ * @fileOverview Development entrypoint for Genkit.
+ *
+ * This file should not be included in production builds.
+ */
+
+import {config} from 'dotenv';
 config();
 
-import '@/ai/flows/generate-book-cover.ts';
-import '@/ai/flows/refine-book-cover.ts';
+import './flows/generate-book-cover';

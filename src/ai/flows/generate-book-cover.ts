@@ -1,16 +1,15 @@
 'use server';
 
 /**
- * @fileOverview An AI agent to generate book covers based on user input.
+ * @fileOverview An AI agent to generate and refine book covers.
  *
- * - generateBookCover - A function that handles the book cover generation process.
+ * - generateBookCover - A function that handles the book cover generation and refinement process.
  * - GenerateBookCoverInput - The input type for the generateBookCover function.
  * - GenerateBookCoverOutput - The return type for the generateBookCover function.
  */
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
-import {googleAI} from '@genkit-ai/googleai';
 
 const GenerateBookCoverInputSchema = z.object({
   description: z
@@ -29,44 +28,37 @@ const GenerateBookCoverInputSchema = z.object({
     .describe('The style or genre of the book cover.'),
   keywords: z
     .string()
+    .optional()
     .describe(
       'Specific keywords to refine the AI output, such as colors or motifs.'
     ),
+  initialCoverDataUri: z
+    .string()
+    .optional()
+    .describe(
+      "Optional. A data URI of an existing cover to refine. If provided, the model will use this image as a starting point. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
+    ),
 });
-export type GenerateBookCoverInput = z.infer<typeof GenerateBookCoverInputSchema>;
+export type GenerateBookCoverInput = z.infer<
+  typeof GenerateBookCoverInputSchema
+>;
 
 const GenerateBookCoverOutputSchema = z.object({
   coverDataUri: z
     .string()
     .describe(
-      'The generated book cover image as a data URI (Base64 encoded).' // Corrected description
+      'The generated book cover image as a data URI (Base64 encoded).'
     ),
 });
-export type GenerateBookCoverOutput = z.infer<typeof GenerateBookCoverOutputSchema>;
+export type GenerateBookCoverOutput = z.infer<
+  typeof GenerateBookCoverOutputSchema
+>;
 
 export async function generateBookCover(
   input: GenerateBookCoverInput
 ): Promise<GenerateBookCoverOutput> {
   return generateBookCoverFlow(input);
 }
-
-const prompt = ai.definePrompt({
-  name: 'generateBookCoverPrompt',
-  input: {schema: GenerateBookCoverInputSchema},
-  output: {schema: GenerateBookCoverOutputSchema},
-  prompt: `You are a book cover designer. Based on the description, style, and keywords provided, generate a book cover design.
-
-Description: {{{description}}}
-Style: {{{style}}}
-Keywords: {{{keywords}}}
-
-Ensure the generated image aligns with the specified style and incorporates the given keywords to create a visually appealing and relevant book cover. Return the image as a data URI.
-
-{{#if keywords}}
-  Incorporate the following keywords: {{{keywords}}}
-{{/if}}
-`,
-});
 
 const generateBookCoverFlow = ai.defineFlow(
   {
@@ -75,9 +67,29 @@ const generateBookCoverFlow = ai.defineFlow(
     outputSchema: GenerateBookCoverOutputSchema,
   },
   async input => {
+    let prompt: any[] = [
+      {
+        text: `Generate a book cover.
+Description: ${input.description}
+Style: ${input.style}
+Keywords: ${input.keywords || 'none'}`,
+      },
+    ];
+
+    if (input.initialCoverDataUri) {
+      prompt.unshift({media: {url: input.initialCoverDataUri}});
+      prompt[1].text = `Refine the provided image to better match the following attributes. ${prompt[1].text}`;
+    }
+
     const {media} = await ai.generate({
-      prompt: `Generate a book cover with the following description: ${input.description}, style: ${input.style}, and keywords: ${input.keywords}.`,      model: 'googleai/imagen-4.0-fast-generate-001',
+      prompt,
+      model: 'googleai/imagen-4.0-fast-generate-001',
     });
+
+    if (!media) {
+      throw new Error('No cover image was generated.');
+    }
+
     return {coverDataUri: media.url!};
   }
 );
