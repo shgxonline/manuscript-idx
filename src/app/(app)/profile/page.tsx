@@ -6,9 +6,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/auth-context";
 
 export default function ProfilePage() {
     const { toast } = useToast();
+    const { currentUser } = useAuth();
 
     const handleSave = () => {
         toast({
@@ -29,11 +31,11 @@ export default function ProfilePage() {
           <CardContent className="space-y-4">
             <div className="space-y-2">
                 <Label htmlFor="name">Full Name</Label>
-                <Input id="name" defaultValue="Jane Doe" />
+                <Input id="name" defaultValue={currentUser?.displayName || 'Jane Doe'} />
             </div>
             <div className="space-y-2">
                 <Label htmlFor="email">Email Address</Label>
-                <Input id="email" type="email" defaultValue="jane.doe@example.com" disabled />
+                <Input id="email" type="email" defaultValue={currentUser?.email || ''} disabled />
             </div>
           </CardContent>
         </Card>

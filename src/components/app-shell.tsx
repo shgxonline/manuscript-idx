@@ -10,12 +10,14 @@ import {
   Settings,
   User,
   BookCopy,
+  LogOut,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
 import { Logo } from './icons';
 import React from 'react';
+import { useAuth } from '@/contexts/auth-context';
 
 const mainNavItems = [
   { href: '/dashboard', label: 'Library', icon: Book },
@@ -33,6 +35,7 @@ const sidebarNavItems = [
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [open, setOpen] = React.useState(false);
+  const { currentUser, logout } = useAuth();
 
   const sidebarContent = (
     <div className="flex flex-col h-full">
@@ -60,14 +63,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Link>
         ))}
         </nav>
-        <div className="p-4 mt-auto border-t">
+        <div className="p-4 mt-auto border-t space-y-2">
             <Link href="/profile" className="flex items-center gap-3" onClick={() => setOpen(false)}>
                 <User className="h-6 w-6 rounded-full bg-muted p-1" />
                 <div>
-                    <p className="font-semibold text-sm">Jane Doe</p>
-                    <p className="text-xs text-muted-foreground">Pro Member</p>
+                    <p className="font-semibold text-sm">{currentUser?.displayName || 'Jane Doe'}</p>
+                    <p className="text-xs text-muted-foreground">{currentUser?.email}</p>
                 </div>
             </Link>
+            <Button variant="ghost" className="w-full justify-start" onClick={logout}>
+                <LogOut className="mr-2 h-4 w-4" />
+                Log Out
+            </Button>
         </div>
     </div>
   );
