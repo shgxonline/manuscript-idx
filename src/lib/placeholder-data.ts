@@ -1,4 +1,14 @@
-export const projects = [
+
+export type Project = {
+  id: string;
+  title: string;
+  genre: string;
+  lastEdited: string;
+  imageUrl: string;
+  'data-ai-hint': string;
+};
+
+export const projects: Project[] = [
   {
     id: '1',
     title: 'The Crimson Cipher',
@@ -32,5 +42,3 @@ export const projects = [
     'data-ai-hint': 'romance book'
   },
 ];
-
-export type Project = (typeof projects)[0];

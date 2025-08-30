@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { createContext, useContext, useEffect, useState, ReactNode } from "react";
@@ -12,7 +13,8 @@ import {
   User,
   Auth,
 } from "firebase/auth";
-import { auth, isFirebaseConfigValid } from "@/lib/firebase";
+import { doc, setDoc, getDoc } from "firebase/firestore";
+import { auth, db, isFirebaseConfigValid } from "@/lib/firebase";
 import { useRouter } from "next/navigation";
 
 interface AuthContextType {
@@ -43,6 +45,28 @@ interface AuthProviderProps {
   children: ReactNode;
 }
 
+const createUserDocument = async (user: User) => {
+    if (!db) return;
+    const userRef = doc(db, "users", user.uid);
+    const userSnap = await getDoc(userRef);
+
+    if (!userSnap.exists()) {
+        const { email, displayName, photoURL } = user;
+        try {
+            await setDoc(userRef, {
+                displayName,
+                email,
+                photoURL,
+                createdAt: new Date(),
+                savedCovers: []
+            });
+        } catch (error) {
+            console.error("Error creating user document:", error);
+        }
+    }
+}
+
+
 export function AuthProvider({ children }: AuthProviderProps) {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -52,7 +76,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   async function signUpWithEmail(email: string, password: string) {
     if (!safeAuth) throw new Error("Firebase not configured");
-    return createUserWithEmailAndPassword(safeAuth, email, password);
+    const userCredential = await createUserWithEmailAndPassword(safeAuth, email, password);
+    await createUserDocument(userCredential.user);
+    return userCredential;
   }
 
   async function signInWithEmail(email: string, password: string) {
@@ -63,7 +89,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
   async function signInWithGoogle() {
     if (!safeAuth) throw new Error("Firebase not configured");
     const provider = new GoogleAuthProvider();
-    return signInWithPopup(safeAuth, provider);
+    const userCredential = await signInWithPopup(safeAuth, provider);
+    await createUserDocument(userCredential.user);
+    return userCredential;
   }
 
   async function logout() {

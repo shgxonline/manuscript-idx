@@ -1,12 +1,15 @@
+
 "use client";
 
 import { useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useDropzone } from 'react-dropzone';
-import { FileUp, X, CheckCircle2 } from 'lucide-react';
+import { FileUp, X, CheckCircle2, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { useMutation } from '@tanstack/react-query';
+import { addProject } from '@/lib/api';
 
 const MAX_SIZE = 50 * 1024 * 1024; // 50MB
 const ACCEPTED_FORMATS = {
@@ -20,6 +23,24 @@ export default function UploadPage() {
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
   const { toast } = useToast();
+
+  const mutation = useMutation({
+    mutationFn: (file: File) => addProject(file),
+    onSuccess: (data) => {
+      toast({
+        title: 'Project Created',
+        description: `${file?.name} has been uploaded.`,
+      });
+      router.push(`/project/${data.id}/format`);
+    },
+    onError: (error) => {
+      toast({
+        variant: 'destructive',
+        title: 'Upload Failed',
+        description: error.message,
+      });
+    }
+  });
 
   const onDrop = useCallback((acceptedFiles: File[], fileRejections: any[]) => {
     setError(null);
@@ -51,13 +72,7 @@ export default function UploadPage() {
 
   const handleContinue = () => {
     if (file) {
-      toast({
-        title: 'Upload Successful',
-        description: `${file.name} has been uploaded.`,
-      });
-      // Mock redirection to project page. In a real app, you'd get a project ID from the backend.
-      const newProjectId = Math.random().toString(36).substring(7);
-      router.push(`/project/${newProjectId}/format`);
+      mutation.mutate(file);
     }
   };
 
@@ -108,9 +123,10 @@ export default function UploadPage() {
             <Button
               size="lg"
               onClick={handleContinue}
-              disabled={!file || !!error}
+              disabled={!file || !!error || mutation.isPending}
               style={{ backgroundColor: 'hsl(var(--accent))', color: 'hsl(var(--accent-foreground))' }}
             >
+              {mutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Continue
             </Button>
           </div>
